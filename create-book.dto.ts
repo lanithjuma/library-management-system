@@ -1,24 +1,12 @@
-import { IsInt, IsISBN, IsNotEmpty, IsString, MaxLength, Min } from 'class-validator';
-
+// books/dto/create-book.dto.ts
+import { IsString, IsInt, IsOptional, Min } from "class-validator";
+ 
 export class CreateBookDto {
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  title: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  author: string;
-
-  @IsISBN()
-  isbn: string;
-
-  @IsInt()
-  @Min(1)
-  totalCopies: number;
-
-  @IsInt()
-  @Min(1)
-  genreId: number;
+  @IsString() title: string;
+  @IsString() author: string;
+  @IsString() isbn: string;
+  @IsString() description: string;
+  @IsOptional() @IsString() coverImage?: string;
+  @IsInt() @Min(1) totalCopies: number;
+  @IsInt() genreId: number;
 }

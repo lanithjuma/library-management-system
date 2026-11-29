@@ -1,53 +1,27 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateGenreDto } from './dto/create-genre.dto';
-import { UpdateGenreDto } from './dto/update-genre.dto';
-
+// genres/genres.service.ts
 @Injectable()
 export class GenresService {
-  constructor(private readonly prisma: PrismaService) {}
-
-  create(dto: CreateGenreDto) {
-    return this.run(() => this.prisma.genre.create({ data: dto }));
+  constructor(private prisma: PrismaService) {}
+ 
+  findAll() { return this.prisma.genre.findMany(); }
+  findOne(id: number) { return this.prisma.genre.findUnique({ where: { id } }); }
+  create(dto: CreateGenreDto) { return this.prisma.genre.create({ data: dto }); }
+  update(id: number, dto: UpdateGenreDto) {
+    return this.prisma.genre.update({ where: { id }, data: dto });
   }
-
-  findAll() {
-    return this.prisma.genre.findMany({
-      orderBy: { name: 'asc' },
-      include: { _count: { select: { books: true } } },
-    });
-  }
-
-  async findOne(id: number) {
-    const genre = await this.prisma.genre.findUnique({
-      where: { id },
-      include: { _count: { select: { books: true } } },
-    });
-    if (!genre) throw new NotFoundException(`Genre ${id} not found`);
-    return genre;
-  }
-
-  async update(id: number, dto: UpdateGenreDto) {
-    await this.findOne(id);
-    return this.run(() => this.prisma.genre.update({ where: { id }, data: dto }));
-  }
-
-  async remove(id: number) {
-    await this.findOne(id);
-    return this.run(() => this.prisma.genre.delete({ where: { id } }));
-  }
-
-  // Translate Prisma errors into HTTP errors
-  private async run<T>(fn: () => Promise<T>): Promise<T> {
-    try {
-      return await fn();
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError) {
-        if (e.code === 'P2002') throw new ConflictException('A genre with that name already exists');
-        if (e.code === 'P2003') throw new ConflictException('Genre still has books; move or delete them first');
-      }
-      throw e;
-    }
-  }
+  remove(id: number) { return this.prisma.genre.delete({ where: { id } }); }
+}
+ 
+// genres/genres.controller.ts
+@Controller("genres")
+export class GenresController {
+  constructor(private genresService: GenresService) {}
+ 
+  @Get() findAll() { return this.genresService.findAll(); }
+  @Get(":id") findOne(@Param("id") id: string) { return this.genresService.findOne(+id); }
+ 
+  @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("LIBRARIAN")
+  create(@Body() dto: CreateGenreDto) { return this.genresService.create(dto); }
 }
